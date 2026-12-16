@@ -1,12 +1,18 @@
 {
   "manifest_version": 3,
   "name": "YouTube Playback Speed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Plays every YouTube video at 2.5x by default and lets < and > change the speed in 0.25 steps up to 4x.",
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": ["indicator-styles.js", "content.js"],
+      "js": ["caption-sync-capture.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["indicator-styles.js", "content.js", "caption-sync.js"],
       "run_at": "document_idle"
     }
   ]

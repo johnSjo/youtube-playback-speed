@@ -34,6 +34,21 @@ video loads, the script puts its speed back; a speed change later than that
 (for example from YouTube's own menu) is treated as yours and kept for the
 video.
 
+## Captions at high speed
+
+YouTube's own captions lag above 2x. While the speed is above 2x, captions are
+on and no ad is playing, `caption-sync.js` hides YouTube's caption box and draws
+the same captions itself, checking the video time on every animation frame. It
+copies the font, colors and position from YouTube's own captions, so your
+caption settings still apply. At 2x or below, YouTube's captions are untouched.
+
+YouTube does not let the extension download captions itself (it needs a token),
+so `caption-sync-capture.js` runs in the page and copies the caption track the
+player downloads. If nothing is captured, YouTube's own captions stay as they
+are. To remove the feature, delete both files and the first `content_scripts`
+block in `manifest.json`. Set `CAPTION_DEBUG = true` in `caption-sync.js` to log
+captured tracks in the console.
+
 It depends on undocumented YouTube page details, so a YouTube update could break
 it. If `<` and `>` do nothing, or both YouTube and this extension change the
 speed, the player markup or keyboard handling has probably changed.
