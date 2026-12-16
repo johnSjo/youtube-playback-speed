@@ -25,7 +25,7 @@ const NATIVE_LOOK_REFRESH_MS = 250;
 // { videoId, cues: [{ start, end, text }] } sorted by start, times in ms.
 let captionTrack = null;
 let captionFrame = 0;
-let captionOverlay = null; // { host, text, player }
+let captionOverlay = null; // { host, plate, player }
 
 function captionLog(...args) {
   if (CAPTION_DEBUG) {
@@ -121,6 +121,7 @@ function readNativeLook(player) {
   }
 
   const style = getComputedStyle(segment);
+  const alignSource = segment.closest('.captions-text') ?? captionWindow;
   const windowRect = captionWindow.getBoundingClientRect();
   const playerRect = player.getBoundingClientRect();
 
@@ -129,7 +130,12 @@ function readNativeLook(player) {
     fontSize: style.fontSize,
     fontFamily: style.fontFamily,
     color: style.color,
+    fontWeight: style.fontWeight,
+    lineHeight: style.lineHeight,
     background: style.backgroundColor,
+    padding: style.padding,
+    borderRadius: style.borderRadius,
+    textAlign: getComputedStyle(alignSource).textAlign,
     bottom: Math.max(0, playerRect.bottom - windowRect.bottom),
   };
 }
@@ -150,23 +156,34 @@ function createCaptionOverlay(player) {
   style.textContent = `
     .text {
       max-width: 90%;
-      padding: 0.15em 0.5em;
-      background: var(--background, rgba(8, 8, 8, 0.75));
       color: var(--color, #fff);
-      font: 400 var(--size, 24px)/1.3 var(--family, Roboto, Arial, sans-serif);
-      text-align: center;
+      font: var(--weight, 400) var(--size, 24px)/var(--line-height, 1.3)
+        var(--family, Roboto, Arial, sans-serif);
+      text-align: var(--align, center);
       white-space: pre-line;
     }
-    .text:empty { display: none; }
+    /* An inline plate that is cut per line, so each wrapped line gets its own
+       tight, rounded background like YouTube's, instead of one big block. */
+    .plate {
+      padding: var(--padding, 0.1em 0.3em);
+      background: var(--background, rgba(8, 8, 8, 0.75));
+      border-radius: var(--radius, 0.15em);
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .plate:empty { display: none; }
   `;
 
   const text = document.createElement('div');
+  const plate = document.createElement('span');
 
   text.className = 'text';
+  plate.className = 'plate';
+  text.append(plate);
   root.append(style, text);
   player.append(host);
 
-  return { host, text, player };
+  return { host, plate, player };
 }
 
 // Copy YouTube's caption look onto our box, or use a guess scaled to the player
@@ -182,6 +199,11 @@ function applyLook(player) {
     host.style.setProperty('--family', nativeLook.fontFamily);
     host.style.setProperty('--color', nativeLook.color);
     host.style.setProperty('--background', nativeLook.background);
+    host.style.setProperty('--weight', nativeLook.fontWeight);
+    host.style.setProperty('--line-height', nativeLook.lineHeight);
+    host.style.setProperty('--padding', nativeLook.padding);
+    host.style.setProperty('--radius', nativeLook.borderRadius);
+    host.style.setProperty('--align', nativeLook.textAlign);
   } else {
     host.style.bottom = '12%';
     host.style.setProperty('--size', `${Math.max(14, player.clientHeight * 0.045)}px`);
@@ -201,7 +223,7 @@ function showCaption(player, line) {
   }
 
   applyLook(player);
-  captionOverlay.text.textContent = line;
+  captionOverlay.plate.textContent = line;
 }
 
 // Give the captions back to YouTube: show its box again and empty ours.
@@ -209,7 +231,7 @@ function releaseNativeCaptions(player) {
   player.removeAttribute(HIDE_NATIVE_ATTRIBUTE);
 
   if (captionOverlay) {
-    captionOverlay.text.textContent = '';
+    captionOverlay.plate.textContent = '';
   }
 }
 
